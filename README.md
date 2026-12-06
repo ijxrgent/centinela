@@ -1,0 +1,1 @@
+### Centinela: monitor de disponibilidad sobre AWS (Lambda, EventBridge, DynamoDB, SNS), en construcción.

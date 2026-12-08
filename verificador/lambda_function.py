@@ -1,62 +1,47 @@
 import os
+import time
+import urllib.request
+import urllib.error
+from datetime import datetime, timezone
 
 import boto3
-from boto3.dynamodb.conditions import Key
-from boto3.dynamodb.types import TypeDeserializer
 
+URL = "https://dz9ogl1eck6q1.cloudfront.net/"
+DIAS_HISTORIAL = 30
+
+# Fuera del handler: se ejecuta una vez por entorno y se reutiliza
 tabla = boto3.resource("dynamodb").Table(os.environ["TABLA"])
-sns = boto3.client("sns")
-TOPIC_ARN = os.environ["TOPIC_ARN"]
-deserializar = TypeDeserializer().deserialize
-
-
-def convertir(imagen):
-    """Pasa del formato del stream ({'S': ...}) a un diccionario normal."""
-    return {clave: deserializar(valor) for clave, valor in imagen.items()}
-
-
-def buscar_anterior(url, ts):
-    """El registro inmediatamente anterior del mismo sitio (lectura de 1 solo ítem)."""
-    resp = tabla.query(
-        KeyConditionExpression=Key("url").eq(url) & Key("ts").lt(ts),
-        ScanIndexForward=False,  # del más nuevo al más viejo
-        Limit=1,
-    )
-    items = resp["Items"]
-    return items[0] if items else None
 
 
 def lambda_handler(event, context):
-    for record in event["Records"]:
-        if record["eventName"] != "INSERT":
-            continue  # ignorar borrados del TTL
+    inicio = time.time()
 
-        nuevo = convertir(record["dynamodb"]["NewImage"])
-        previo = buscar_anterior(nuevo["url"], nuevo["ts"])
+    try:
+        with urllib.request.urlopen(URL, timeout=10) as resp:
+            codigo = resp.status
+        arriba, tipo_fallo, error = True, "", ""
 
-        # Sin historial o sin cambio de estado: no hay nada que avisar
-        if previo is None or previo["arriba"] == nuevo["arriba"]:
-            continue
+    except urllib.error.HTTPError as e:
+        # El servidor respondió, pero con 4xx/5xx
+        codigo, arriba, tipo_fallo, error = e.code, False, "http_error", str(e)
 
-        if nuevo["arriba"]:
-            asunto = f"[RECUPERADO] {nuevo['url']}"
-            mensaje = (
-                "🟢 El sitio volvió a responder.\n\n"
-                f"URL: {nuevo['url']}\n"
-                f"Hora (UTC): {nuevo['ts']}\n"
-                f"Código: {nuevo['codigo']}\n"
-                f"Tiempo de respuesta: {nuevo['total_ms']} ms"
-            )
-        else:
-            asunto = f"[CAIDO] {nuevo['url']}"
-            mensaje = (
-                "🔴 El sitio no está respondiendo.\n\n"
-                f"URL: {nuevo['url']}\n"
-                f"Hora (UTC): {nuevo['ts']}\n"
-                f"Tipo de fallo: {nuevo['tipo_fallo']}\n"
-                f"Código: {nuevo['codigo']}\n"
-                f"Error: {nuevo['error']}"
-            )
+    except Exception as e:
+        # No hubo respuesta: DNS, conexión, TLS o timeout
+        codigo, arriba, tipo_fallo, error = 0, False, "network_error", str(e)
 
-        sns.publish(TopicArn=TOPIC_ARN, Subject=asunto[:100], Message=mensaje)
-        print({"alerta": asunto, "ts": nuevo["ts"]})
+    ahora = datetime.now(timezone.utc)
+
+    resultado = {
+        "url": URL,                                            # clave de partición
+        "ts": ahora.strftime("%Y-%m-%dT%H:%M:%SZ"),            # clave de ordenación
+        "arriba": arriba,
+        "codigo": codigo,
+        "tipo_fallo": tipo_fallo,
+        "error": error,
+        "total_ms": int((time.time() - inicio) * 1000),
+        "expira_en": int(ahora.timestamp()) + DIAS_HISTORIAL * 24 * 3600,  # TTL
+    }
+
+    tabla.put_item(Item=resultado)
+    print(resultado)
+    return resultado

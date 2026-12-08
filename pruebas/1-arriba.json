@@ -1,0 +1,10 @@
+{
+  "url": {"S": "https://prueba.centinela"},
+  "ts": {"S": "2026-12-08T00:00:00Z"},
+  "arriba": {"BOOL": true},
+  "codigo": {"N": "200"},
+  "tipo_fallo": {"S": ""},
+  "error": {"S": ""},
+  "total_ms": {"N": "50"},
+  "expira_en": {"N": "1797000000"}
+}

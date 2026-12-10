@@ -2,22 +2,23 @@ import os
 import time
 import urllib.request
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import boto3
 
-URL = "https://dz9ogl1eck6q1.cloudfront.net/"
+SITIOS = [u.strip() for u in os.environ["SITIOS"].split(",") if u.strip()]
 DIAS_HISTORIAL = 30
 
 # Fuera del handler: se ejecuta una vez por entorno y se reutiliza
 tabla = boto3.resource("dynamodb").Table(os.environ["TABLA"])
 
-
-def lambda_handler(event, context):
+def verificar(url):
+    """Revisa un sitio y devuelve el resultado. No toca DynamoDB."""
     inicio = time.time()
 
     try:
-        with urllib.request.urlopen(URL, timeout=10) as resp:
+        with urllib.request.urlopen(url, timeout=10) as resp:
             codigo = resp.status
         arriba, tipo_fallo, error = True, "", ""
 
@@ -31,8 +32,8 @@ def lambda_handler(event, context):
 
     ahora = datetime.now(timezone.utc)
 
-    resultado = {
-        "url": URL,                                            # clave de partición
+    return {
+        "url": url,                                            # clave de partición
         "ts": ahora.strftime("%Y-%m-%dT%H:%M:%SZ"),            # clave de ordenación
         "arriba": arriba,
         "codigo": codigo,
@@ -42,6 +43,14 @@ def lambda_handler(event, context):
         "expira_en": int(ahora.timestamp()) + DIAS_HISTORIAL * 24 * 3600,  # TTL
     }
 
-    tabla.put_item(Item=resultado)
-    print(resultado)
-    return resultado
+def lambda_handler(event, context):
+    # Todas las revisiones a la vez: el total dura lo que tarde el sitio más lento
+    with ThreadPoolExecutor(max_workers=10) as ejecutor:
+        resultados = list(ejecutor.map(verificar, SITIOS))
+
+    # Escrituras en el hilo principal, una por sitio
+    for r in resultados:
+        tabla.put_item(Item=r)
+        print(r)
+
+    return {"revisados": len(resultados), "caidos": sum(not r["arriba"] for r in resultados)}

@@ -55,3 +55,21 @@ def test_ttl_es_numero_entero(verificador, monkeypatch):
     # Si fuera texto, DynamoDB ignoraría el TTL y nunca borraría nada
     assert isinstance(r["expira_en"], int)
     assert isinstance(r["total_ms"], int)
+
+def test_diario_suma_arriba(verificador):
+    r = {"url": "https://ejemplo.com", "ts": "2026-12-11T19:28:24Z", "arriba": True}
+
+    p = verificador.parametros_diario(r)
+
+    assert p["Key"] == {"url": "https://ejemplo.com", "fecha": "2026-12-11"}
+    assert p["ExpressionAttributeValues"][":uno"] == 1
+    assert p["ExpressionAttributeValues"][":arriba"] == 1
+
+def test_diario_caido_no_suma_arriba(verificador):
+    r = {"url": "https://ejemplo.com", "ts": "2026-12-11T19:28:24Z", "arriba": False}
+
+    p = verificador.parametros_diario(r)
+
+    assert p["Key"] == {"url": "https://ejemplo.com", "fecha": "2026-12-11"}
+    assert p["ExpressionAttributeValues"][":uno"] == 1
+    assert p["ExpressionAttributeValues"][":arriba"] == 0

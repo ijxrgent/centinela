@@ -28,6 +28,12 @@ data "aws_iam_policy_document" "verificador_permisos" {
     actions   = ["dynamodb:PutItem"]
     resources = [aws_dynamodb_table.resultados.arn]
   }
+
+  statement {
+    sid       = "SumarResumenDiario"
+    actions   = ["dynamodb:UpdateItem"]
+    resources = [aws_dynamodb_table.diario.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "verificador" {
@@ -48,8 +54,9 @@ resource "aws_lambda_function" "verificador" {
 
   environment {
     variables = {
-      TABLA  = aws_dynamodb_table.resultados.name
-      SITIOS = join(",", var.sitios)
+      TABLA        = aws_dynamodb_table.resultados.name
+      TABLA_DIARIO = aws_dynamodb_table.diario.name
+      SITIOS       = join(",", var.sitios)
     }
   }
 

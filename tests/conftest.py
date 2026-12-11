@@ -10,9 +10,9 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 # Ningún test se conecta a AWS de verdad.
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
 os.environ.setdefault("TABLA", "tabla-de-prueba")
+os.environ.setdefault("TABLA_DIARIO", "diario-de-prueba")
 os.environ.setdefault("SITIOS", "https://ejemplo.com")
 os.environ.setdefault("TOPIC_ARN", "arn:aws:sns:us-east-2:123456789012:prueba")
-
 
 def cargar(carpeta):
     """Carga carpeta/lambda_function.py con un nombre propio,

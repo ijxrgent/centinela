@@ -26,6 +26,35 @@ def buscar_anterior(url, ts):
     return items[0] if items else None
 
 
+def construir_alerta(previo, nuevo):
+    """Decide si hay que avisar. Devuelve (asunto, mensaje) o None.
+    Función pura: no habla con DynamoDB ni con SNS, por eso es fácil de probar."""
+    if previo is None or previo["arriba"] == nuevo["arriba"]:
+        return None
+
+    if not nuevo["arriba"]:
+        asunto = f"[RECUPERADO] {nuevo['url']}"
+        mensaje = (
+            "🟢 El sitio volvió a responder.\n\n"
+            f"URL: {nuevo['url']}\n"
+            f"Hora (UTC): {nuevo['ts']}\n"
+            f"Código: {nuevo['codigo']}\n"
+            f"Tiempo de respuesta: {nuevo['total_ms']} ms"
+        )
+    else:
+        asunto = f"[CAIDO] {nuevo['url']}"
+        mensaje = (
+            "🔴 El sitio no está respondiendo.\n\n"
+            f"URL: {nuevo['url']}\n"
+            f"Hora (UTC): {nuevo['ts']}\n"
+            f"Tipo de fallo: {nuevo['tipo_fallo']}\n"
+            f"Código: {nuevo['codigo']}\n"
+            f"Error: {nuevo['error']}"
+        )
+
+    return asunto[:100], mensaje
+
+
 def lambda_handler(event, context):
     for record in event["Records"]:
         if record["eventName"] != "INSERT":
@@ -34,29 +63,10 @@ def lambda_handler(event, context):
         nuevo = convertir(record["dynamodb"]["NewImage"])
         previo = buscar_anterior(nuevo["url"], nuevo["ts"])
 
-        # Sin historial o sin cambio de estado: no hay nada que avisar
-        if previo is None or previo["arriba"] == nuevo["arriba"]:
+        alerta = construir_alerta(previo, nuevo)
+        if alerta is None:
             continue
 
-        if nuevo["arriba"]:
-            asunto = f"[RECUPERADO] {nuevo['url']}"
-            mensaje = (
-                "🟢 El sitio volvió a responder.\n\n"
-                f"URL: {nuevo['url']}\n"
-                f"Hora (UTC): {nuevo['ts']}\n"
-                f"Código: {nuevo['codigo']}\n"
-                f"Tiempo de respuesta: {nuevo['total_ms']} ms"
-            )
-        else:
-            asunto = f"[CAIDO] {nuevo['url']}"
-            mensaje = (
-                "🔴 El sitio no está respondiendo.\n\n"
-                f"URL: {nuevo['url']}\n"
-                f"Hora (UTC): {nuevo['ts']}\n"
-                f"Tipo de fallo: {nuevo['tipo_fallo']}\n"
-                f"Código: {nuevo['codigo']}\n"
-                f"Error: {nuevo['error']}"
-            )
-
-        sns.publish(TopicArn=TOPIC_ARN, Subject=asunto[:100], Message=mensaje)
+        asunto, mensaje = alerta
+        sns.publish(TopicArn=TOPIC_ARN, Subject=asunto, Message=mensaje)
         print({"alerta": asunto, "ts": nuevo["ts"]})

@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 *.zip
+.pytest_cache/
 
 # Terraform (para cuando lleguemos)
 .terraform/

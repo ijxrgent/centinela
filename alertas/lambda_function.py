@@ -32,7 +32,7 @@ def construir_alerta(previo, nuevo):
     if previo is None or previo["arriba"] == nuevo["arriba"]:
         return None
 
-    if not nuevo["arriba"]:
+    if nuevo["arriba"]:
         asunto = f"[RECUPERADO] {nuevo['url']}"
         mensaje = (
             "🟢 El sitio volvió a responder.\n\n"

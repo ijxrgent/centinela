@@ -1,6 +1,6 @@
 {
   "url": {"S": "https://prueba.centinela"},
-  "ts": {"S": "2026-12-08T00:05:00Z"},
+  "ts": {"S": "2026-12-08T00:10:00Z"},
   "arriba": {"BOOL": false},
   "codigo": {"N": "500"},
   "tipo_fallo": {"S": "http_error"},

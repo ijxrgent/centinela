@@ -15,8 +15,11 @@ resource "aws_iam_role" "scheduler" {
 
 data "aws_iam_policy_document" "scheduler_permisos" {
   statement {
-    actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.verificador.arn]
+    actions = ["lambda:InvokeFunction"]
+    resources = [
+      aws_lambda_function.verificador.arn,
+      aws_lambda_function.estado.arn,
+    ]
   }
 }
 

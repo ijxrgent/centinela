@@ -2,6 +2,7 @@ locals {
   funciones = {
     verificador = aws_lambda_function.verificador.function_name
     alertas     = aws_lambda_function.alertas.function_name
+    estado      = aws_lambda_function.estado.function_name
   }
 }
 

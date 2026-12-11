@@ -139,6 +139,25 @@ data "aws_iam_policy_document" "github_permisos" {
     actions   = ["cloudwatch:DescribeAlarms"]
     resources = ["*"]
   }
+
+    statement {
+    sid     = "BucketEstado"
+    actions = ["s3:*"]
+    resources = [
+      "arn:aws:s3:::centinela-estado-*",
+      "arn:aws:s3:::centinela-estado-*/*",
+    ]
+  }
+
+  statement {
+    sid     = "CloudFront"
+    actions = ["cloudfront:*"]
+    resources = [
+      "arn:aws:cloudfront::${local.cuenta}:distribution/*",
+      "arn:aws:cloudfront::${local.cuenta}:origin-access-control/*",
+      "arn:aws:cloudfront::${local.cuenta}:cache-policy/*",
+    ]
+  }
 }
 
 resource "aws_iam_role_policy" "github" {

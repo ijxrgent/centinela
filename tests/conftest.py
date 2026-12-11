@@ -11,6 +11,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
 os.environ.setdefault("TABLA", "tabla-de-prueba")
 os.environ.setdefault("TABLA_DIARIO", "diario-de-prueba")
+os.environ.setdefault("BUCKET", "bucket-de-prueba")
 os.environ.setdefault("SITIOS", "https://ejemplo.com")
 os.environ.setdefault("TOPIC_ARN", "arn:aws:sns:us-east-2:123456789012:prueba")
 
@@ -32,3 +33,7 @@ def verificador():
 @pytest.fixture
 def alertas():
     return cargar("alertas")
+
+@pytest.fixture
+def estado():
+    return cargar("estado")

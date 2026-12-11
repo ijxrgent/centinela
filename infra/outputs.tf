@@ -5,3 +5,7 @@ output "tabla" {
 output "tema_alertas_arn" {
   value = aws_sns_topic.alertas.arn
 }
+
+output "url_estado" {
+  value = "https://${aws_cloudfront_distribution.estado.domain_name}"
+}

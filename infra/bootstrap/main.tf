@@ -30,10 +30,12 @@ data "aws_iam_policy_document" "github_confianza" {
     }
 
     # Y venir de ESTE repo, desde la rama main
+    # GitHub incluye los IDs permanentes de la cuenta y del repo (usuario@ID/repo@ID):
+    # así, si alguien registrara el mismo nombre en el futuro, no podría usar este rol.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repo}:ref:refs/heads/main"]
+      values   = ["repo:ijxrgent@180128280/centinela@1482670179:ref:refs/heads/main"]
     }
   }
 }

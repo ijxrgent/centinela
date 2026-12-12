@@ -4,7 +4,7 @@
 
 Toda la infraestructura está definida con **Terraform** y se despliega automáticamente con **GitHub Actions** usando **OIDC**, sin llaves de AWS guardadas en ningún lado.
 
-🔗 **Página de estado en vivo:** https://TU-DISTRIBUCION.cloudfront.net
+🔗 **Página de estado en vivo:** https://dz6j0811gs8l3.cloudfront.net/
 
 ![Página de estado de Centinela](docs/captura-estado.png)
 

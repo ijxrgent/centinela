@@ -57,7 +57,7 @@ resource "aws_lambda_function" "estado" {
     variables = {
       TABLA        = aws_dynamodb_table.resultados.name
       TABLA_DIARIO = aws_dynamodb_table.diario.name
-      SITIOS_JSON = jsonencode(var.sitios)
+      SITIOS_JSON  = jsonencode(var.sitios)
       BUCKET       = aws_s3_bucket.estado.bucket
     }
   }

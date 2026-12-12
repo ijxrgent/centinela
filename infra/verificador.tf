@@ -56,7 +56,7 @@ resource "aws_lambda_function" "verificador" {
     variables = {
       TABLA        = aws_dynamodb_table.resultados.name
       TABLA_DIARIO = aws_dynamodb_table.diario.name
-      SITIOS       = join(",", var.sitios)
+      SITIOS = join(",", [for s in var.sitios : s.url])
     }
   }
 

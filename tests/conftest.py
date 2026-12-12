@@ -12,6 +12,7 @@ os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
 os.environ.setdefault("TABLA", "tabla-de-prueba")
 os.environ.setdefault("TABLA_DIARIO", "diario-de-prueba")
 os.environ.setdefault("BUCKET", "bucket-de-prueba")
+os.environ.setdefault("SITIOS_JSON", '[{"nombre": "Ejemplo", "url": "https://ejemplo.com"}]')
 os.environ.setdefault("SITIOS", "https://ejemplo.com")
 os.environ.setdefault("TOPIC_ARN", "arn:aws:sns:us-east-2:123456789012:prueba")
 

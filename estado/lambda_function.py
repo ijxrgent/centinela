@@ -1,3 +1,4 @@
+import json
 import html
 import os
 from datetime import datetime, timedelta, timezone
@@ -5,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import boto3
 from boto3.dynamodb.conditions import Key
 
-SITIOS = [u.strip() for u in os.environ["SITIOS"].split(",") if u.strip()]
+SITIOS = json.loads(os.environ["SITIOS_JSON"])
 DIAS = 30
 
 dynamo = boto3.resource("dynamodb")
@@ -31,6 +32,12 @@ h1 { font-size: 1.6rem; margin-bottom: 4px; }
 .b.mal { background: #ef4444; } .b.sin { background: #2a2f3a; }
 .dato { color: #9ca3af; font-size: 0.9rem; }
 footer { color: #6b7280; font-size: 0.85rem; margin-top: 32px; }
+.intro { color: #b5bac4; line-height: 1.5; margin: 8px 0 0; }
+.nombre { font-weight: 600; font-size: 1.05rem; }
+.enlace { color: #8b93a1; font-size: 0.85rem; text-decoration: none; word-break: break-all; }
+.enlace:hover { text-decoration: underline; }
+.leyenda { display: flex; gap: 16px; flex-wrap: wrap; color: #9ca3af; font-size: 0.85rem; margin-top: 8px; }
+.leyenda .b { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: middle; margin-right: 4px; }
 """
 
 
@@ -69,11 +76,15 @@ def barra(dia, fecha):
     clase = "ok" if pct == 100 else "medio" if pct >= 99 else "mal"
     return f'<span class="b {clase}" title="{fecha}: {pct:.2f} %"></span>'
 
+def texto_periodo(dias):
+    """'en el último día' o 'en los últimos N días'. Función pura."""
+    return "en el último día" if dias == 1 else f"en los últimos {dias} días"
 
 def generar_html(sitios, fechas, generado):
     """Arma la página completa. Función pura: recibe datos y devuelve texto."""
     tarjetas = []
     for s in sitios:
+        nombre = html.escape(s["nombre"])
         url = html.escape(s["url"])
 
         if s["arriba_ahora"] is None:
@@ -86,14 +97,17 @@ def generar_html(sitios, fechas, generado):
         if s["porcentaje"] is None:
             disponibilidad = "Sin datos todavía"
         else:
-            disponibilidad = f'{s["porcentaje"]:.2f} % de disponibilidad en los últimos {s["dias"]} días'
+            disponibilidad = f'{s["porcentaje"]:.2f} % de disponibilidad {texto_periodo(s["dias"])}'
 
         barras = "".join(barra(s["por_fecha"].get(f), f) for f in fechas)
 
         tarjetas.append(f"""
 <div class="sitio">
   <div class="cabecera">
-    <span class="url">{url}</span>
+    <div>
+      <div class="nombre">{nombre}</div>
+      <a class="enlace" href="{url}" target="_blank" rel="noopener">{url}</a>
+    </div>
     <span class="estado {clase}">● {estado}</span>
   </div>
   <div class="barras">{barras}</div>
@@ -113,11 +127,19 @@ def generar_html(sitios, fechas, generado):
 <style>{ESTILOS}</style>
 </head>
 <body>
-<h1>Estado de los servicios</h1>
-<div class="dato">Últimos {DIAS} días · cada barra es un día (UTC)</div>
+<h1>Centinela · Estado de los servicios</h1>
+<p class="intro">Centinela revisa cada sitio <strong>cada minuto</strong> desde AWS y registra si responde.
+Esta página muestra el estado actual y la disponibilidad de los últimos {DIAS} días.
+Si un sitio se cae, se envía una alerta por correo.</p>
+<div class="leyenda">
+  <span><span class="b ok"></span>100 % del día arriba</span>
+  <span><span class="b medio"></span>99 % o más</span>
+  <span><span class="b mal"></span>menos del 99 %</span>
+  <span><span class="b sin"></span>sin datos</span>
+</div>
 {resumen}
 {"".join(tarjetas)}
-<footer>Actualizado: {generado.strftime("%Y-%m-%d %H:%M")} UTC ·
+<footer>Cada barra es un día (UTC) · Actualizado: {generado.strftime("%Y-%m-%d %H:%M")} UTC ·
 Monitoreado por Centinela (AWS Lambda, DynamoDB, EventBridge)</footer>
 </body>
 </html>"""
@@ -128,11 +150,12 @@ def lambda_handler(event, context):
     fechas = [(ahora - timedelta(days=i)).strftime("%Y-%m-%d") for i in reversed(range(DIAS))]
 
     sitios = []
-    for url in SITIOS:
-        dias = leer_dias(url, fechas[0])
-        ultimo = leer_ultimo(url)
+    for s in SITIOS:
+        dias = leer_dias(s["url"], fechas[0])
+        ultimo = leer_ultimo(s["url"])
         sitios.append({
-            "url": url,
+            "nombre": s["nombre"],
+            "url": s["url"],
             "arriba_ahora": ultimo["arriba"] if ultimo else None,
             "por_fecha": {d["fecha"]: d for d in dias},
             **calcular(dias),

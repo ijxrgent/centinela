@@ -10,11 +10,20 @@ variable "correo_alertas" {
 }
 
 variable "sitios" {
-  description = "URLs que vigila centinela"
-  type        = list(string)
+  description = "Sitios que vigila Centinela"
+  type = list(object({
+    nombre = string
+    url    = string
+  }))
   default = [
-    "https://dz9ogl1eck6q1.cloudfront.net/",
-    "https://github.com",
+    {
+      nombre = "Villa Afghan – Clínica Veterinaria"
+      url    = "https://dz9ogl1eck6q1.cloudfront.net/"
+    },
+    {
+      nombre = "GitHub"
+      url    = "https://github.com"
+    },
   ]
 }
 

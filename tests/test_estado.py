@@ -11,6 +11,7 @@ def test_calcula_porcentaje(estado):
 def test_url_se_escapa_en_html(estado):
     sitio = {
         "url": "https://x.com/<script>",
+        "nombre": "Ejemplo",
         "arriba_ahora": True,
         "por_fecha": {},
         "dias": 0,
@@ -33,6 +34,7 @@ def test_sin_datos_no_divide_por_cero(estado):
 def test_sitio_caido_se_muestra_caido(estado):
     sitio = {
         "url": "https://ejemplo.com",
+        "nombre": "Ejemplo",
         "arriba_ahora": False,
         "por_fecha": {},
         "dias": 0,
@@ -43,3 +45,13 @@ def test_sitio_caido_se_muestra_caido(estado):
     pagina = estado.generar_html([sitio], ["2026-12-11"], estado.datetime.now(estado.timezone.utc))
     assert "Caído" in pagina
     assert "Hay sitios con problemas" in pagina
+
+def test_un_dia_en_singular(estado):
+    # Con 1 día, la frase tiene que ir en singular
+    assert estado.texto_periodo(1) == "en el último día"
+
+def test_varios_dias_en_plural(estado):
+    # Con más de 1 día, la frase tiene que ir en plural
+    assert estado.texto_periodo(2) == "en los últimos 2 días"
+    assert estado.texto_periodo(30) == "en los últimos 30 días"
+

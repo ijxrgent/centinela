@@ -32,3 +32,9 @@ variable "python_runtime" {
   type        = string
   default     = "python3.15"
 }
+
+variable "umbral_alerta" {
+  description = "Fallos seguidos necesarios para confirmar una caída"
+  type        = number
+  default     = 3
+}

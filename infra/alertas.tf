@@ -63,8 +63,9 @@ resource "aws_lambda_function" "alertas" {
 
   environment {
     variables = {
-      TABLA     = aws_dynamodb_table.resultados.name
-      TOPIC_ARN = aws_sns_topic.alertas.arn
+      TABLA         = aws_dynamodb_table.resultados.name
+      TOPIC_ARN     = aws_sns_topic.alertas.arn
+      UMBRAL_ALERTA = tostring(var.umbral_alerta)
     }
   }
 
